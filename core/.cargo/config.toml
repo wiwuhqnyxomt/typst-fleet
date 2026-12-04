@@ -1,0 +1,23 @@
+# Shared-memory threads: rebuild std with atomics, import the shared
+# memory (created once by the JS binder), export the TLS symbols each
+# worker instantiation needs, and rebuild std from source (nightly).
+[target.wasm32-unknown-unknown]
+rustflags = [
+  # +simd128: universal browser support since Safari 16.4 (2023); wakes
+  # tiny-skia's wide-SIMD pipelines (alpha blend, blitters) and LLVM
+  # autovectorization — measured ~2.5-3.2x on render/PNG paths
+  # (A4@600ppi 397-512ms -> 129-159ms; A4@2280ppi 5.5s -> 2.1s).
+  "-C", "target-feature=+atomics,+bulk-memory,+mutable-globals,+simd128",
+  "-C", "link-arg=--shared-memory",
+  "-C", "link-arg=--max-memory=4294967296",
+  "-C", "link-arg=--import-memory",
+  "-C", "link-arg=--export=__wasm_init_tls",
+  "-C", "link-arg=--export=__tls_size",
+  "-C", "link-arg=--export=__tls_align",
+  "-C", "link-arg=--export=__tls_base",
+  "-C", "link-arg=--export=__heap_base",
+  "-C", "link-arg=--export=__data_end",
+]
+
+[unstable]
+build-std = ["panic_abort", "std"]

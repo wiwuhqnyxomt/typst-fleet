@@ -1,0 +1,57 @@
+[package]
+name = "typst-fleet-core"
+version = "0.1.0"
+edition = "2024"
+
+[lib]
+crate-type = ["cdylib"]
+
+[features]
+default = ["html", "layout-crate", "timing"]
+html = ["dep:typst-html"]
+layout-crate = ["dep:typst-layout"]
+timing = ["dep:typst-timing"]
+typst_0_14 = []
+typst_0_13 = ["typst_0_14"]
+typst_0_12 = ["typst_0_13", "dep:comemo"]
+typst_0_11 = ["typst_0_12"]
+typst_0_10 = ["typst_0_11"]
+
+[dependencies]
+wasm-bindgen = "=0.2.121"
+typst = "0.15.1"
+typst-ide = "=0.15.0"
+typst-layout = { version = "0.15.1", optional = true }
+typst-render = "0.15.1"
+typst-pdf = "0.15.1"
+typst-svg = "0.15.1"
+typst-html = { version = "0.15.1", optional = true }
+# PDF/A exports need the creation date krilla mandates; typst re-exports
+# this crate's Date/Time types (Datetime::Datetime(PrimitiveDateTime)).
+time = "0.3"
+ecow = "0.2.6"
+comemo = { version = "0.4", optional = true }
+bincode = { version = "2", features = ["serde"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+base64 = "0.22"
+# Typst's own timing scopes, counted per op when a request asks for a
+# `profile` (cache-miss counts per stage).
+typst-timing = { version = "0.15.1", optional = true }
+# Direct PNG encoding for opaque page rasters (see
+# State::encode_pixmap_png): skips tiny-skia's full-raster demultiply
+# clone that OOMs huge exports. Must match tiny-skia's png version so
+# encoded bytes stay identical to the reference engine.
+png = "0.18.1"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+# Keep debug info: it emits the wasm name section, so trap stacks carry
+# real function names (worker traps have no stderr; this is the only
+# diagnostic surface).
+strip = "debuginfo"
+# Nothing in the core catches unwinds; abort drops the landing pads and
+# shrinks the wasm (unwinding is dead weight on wasm32-unknown-unknown).
+panic = "abort"

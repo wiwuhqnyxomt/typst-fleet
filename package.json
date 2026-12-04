@@ -1,0 +1,16 @@
+{
+  "name": "typst-fleet",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Proof-of-concept of typst.app's engine technology: wasm-bindgen + shared-memory worker fleet + acceptor-relayed blocking host calls, benchmarked against the JSPI-based typst-wasm engine.",
+  "type": "module",
+  "scripts": {
+    "build:core": "make core",
+    "smoke": "node --experimental-strip-types bench/smoke.mts",
+    "smoke:headless": "deno run --allow-net --allow-import --allow-run --allow-env bench/headless.mjs",
+    "bench": "node --experimental-strip-types bench/run.mts"
+  },
+  "devDependencies": {
+    "playwright": "1.61.1"
+  }
+}

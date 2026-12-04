@@ -1,0 +1,15 @@
+core/pkg-o3/
+versions/
+
+# build outputs and dependencies
+core/target/
+core/pkg/
+node_modules/
+bench/results/
+
+# deno module lock (the headless smoke loads the runtime over http)
+deno.lock
+
+# a review copy of this repo's changes to typst-platform's client
+# (regenerate it from the backups after `make deploy-platform`)
+deploy/

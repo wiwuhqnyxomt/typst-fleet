@@ -1,0 +1,91 @@
+# Build the core off-machine (the nix toolchain) and prove it in a browser.
+#
+#   core  ─ make core (cargo + build-std → wasm-bindgen → wasm-opt) → `core-pkg`
+#   bench ─ headless checks (deno: the protocol contract, bounded memory,
+#          what a compile lays out, a file past the answer slot), then smoke
+#          + bench in headless chromium, against that exact artifact
+#
+# From a clone: `make ci` pushes and follows the run, `make ci-pull` installs
+# the run's core into core/pkg, `make ci-status` lists recent runs.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  core:
+    name: Build core (${{ matrix.version }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        version: ['0.15.1', '0.15.0', '0.14.2', '0.14.1', '0.14.0', '0.13.1', '0.13.0', '0.12.0', '0.11.1', '0.11.0', '0.10.0']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: DeterminateSystems/nix-installer-action@v23
+      - name: Restore cargo cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            core/target
+            versions/${{ matrix.version }}/target
+            ~/.cargo/registry
+            ~/.cargo/git
+          key: core-${{ runner.os }}-${{ matrix.version }}-${{ hashFiles('core/Cargo.lock', 'flake.lock', 'core/.cargo/config.toml') }}
+          restore-keys: core-${{ runner.os }}-${{ matrix.version }}-
+      - name: make core
+        run: make core VERSION=${{ matrix.version }}
+      - name: Upload core
+        uses: actions/upload-artifact@v4
+        with:
+          name: core-pkg-${{ matrix.version }}
+          path: ${{ matrix.version == '0.15.1' && 'core/pkg/' || format('versions/{0}/pkg/', matrix.version) }}
+          if-no-files-found: error
+          retention-days: 14
+
+  bench:
+    name: Smoke + bench
+    needs: core
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - uses: actions/download-artifact@v4
+        with:
+          name: core-pkg-0.15.1
+          path: core/pkg
+      # The headless checks are the ones that notice a leak, a cache that
+      # drops a layout in use, or a broken contract; the browser bench
+      # below measures and does not.
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Headless checks
+        run: make smoke-headless
+      - name: Smoke
+        run: node --experimental-strip-types bench/smoke.mts
+      - name: Bench
+        run: node --experimental-strip-types bench/run.mts
+        env:
+          REPS: 7
+          BENCH_OUT: bench/results.json
+      - name: Upload bench results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bench-results
+          path: bench/results.json
+          retention-days: 14
