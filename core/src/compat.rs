@@ -7,7 +7,7 @@
 
 #[cfg(not(feature = "typst_0_13"))]
 use typst::LibraryExt as _;
-#[cfg(not(feature = "typst_0_14"))]
+#[cfg(not(feature = "typst_0_11"))]
 use std::num::NonZeroUsize;
 
 use ecow::EcoVec;
@@ -21,7 +21,7 @@ use typst::syntax::Side;
 use typst::syntax::{FileId, Source, Tag, VirtualPath};
 #[cfg(not(feature = "typst_0_12"))]
 use typst_ide::IdeWorld;
-#[cfg(not(feature = "typst_0_11"))]
+#[cfg(not(feature = "typst_0_12"))]
 use typst_ide::Definition;
 use typst_ide::{CompletionKind, Jump, Tooltip};
 
