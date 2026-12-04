@@ -28,10 +28,10 @@ jobs:
       matrix:
         version: ['0.15.1', '0.15.0', '0.14.2', '0.14.1', '0.14.0', '0.13.1', '0.13.0', '0.12.0', '0.11.1', '0.11.0', '0.10.0']
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - uses: DeterminateSystems/nix-installer-action@v23
       - name: Restore cargo cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: |
             core/target
@@ -43,7 +43,7 @@ jobs:
       - name: make core
         run: make core VERSION=${{ matrix.version }}
       - name: Upload core
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: core-pkg-${{ matrix.version }}
           path: ${{ matrix.version == '0.15.1' && 'core/pkg/' || format('versions/{0}/pkg/', matrix.version) }}
@@ -56,14 +56,14 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with:
           node-version: 22
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with:
           name: core-pkg-0.15.1
           path: core/pkg
@@ -84,7 +84,7 @@ jobs:
           BENCH_OUT: bench/results.json
       - name: Upload bench results
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: bench-results
           path: bench/results.json
